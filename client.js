@@ -1,4 +1,4 @@
-/*! @local/md-pro v1.2.0 — browser half (built from client.src.js) */
+/*! @local/md-pro v1.2.1 — browser half (built from client.src.js) */
 /*! marked v12 | MIT | https://marked.js.org */
 /*! KaTeX 0.16.9 | MIT | https://katex.org */
 /*! highlight.js 11 | BSD-3-Clause | https://highlightjs.org */
@@ -4637,6 +4637,23 @@ window.__ModuleLoader__.load({
       if (!text) return h('div', { className: 'mdp-fallback' }, t('body.loading'))
 
       return h('div', { className: 'mdp-root', 'data-mdp-theme': theme },
+        open ? h(OutlineDrawer, {
+          roots,
+          collapsed,
+          activeId,
+          pinned,
+          t,
+          onToggle: toggleSection,
+          onPick: pick,
+          onPin: togglePin,
+          onClose: () => {
+            setOpen(false)
+            if (pinned) {
+              setPinned(false)
+              writeStored(PIN_KEY, '0')
+            }
+          },
+        }) : null,
         h('div', { className: 'mdp-shell' },
           h('article', {
             ref: bodyRef,
@@ -4691,23 +4708,6 @@ window.__ModuleLoader__.load({
             streaming ? h('span', { className: 'mdp-streaming' }, '…') : null,
           ),
         ),
-        open ? h(OutlineDrawer, {
-          roots,
-          collapsed,
-          activeId,
-          pinned,
-          t,
-          onToggle: toggleSection,
-          onPick: pick,
-          onPin: togglePin,
-          onClose: () => {
-            setOpen(false)
-            if (pinned) {
-              setPinned(false)
-              writeStored(PIN_KEY, '0')
-            }
-          },
-        }) : null,
       )
     }
 

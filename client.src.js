@@ -897,6 +897,23 @@ window.__ModuleLoader__.load({
       if (!text) return h('div', { className: 'mdp-fallback' }, t('body.loading'))
 
       return h('div', { className: 'mdp-root', 'data-mdp-theme': theme },
+        open ? h(OutlineDrawer, {
+          roots,
+          collapsed,
+          activeId,
+          pinned,
+          t,
+          onToggle: toggleSection,
+          onPick: pick,
+          onPin: togglePin,
+          onClose: () => {
+            setOpen(false)
+            if (pinned) {
+              setPinned(false)
+              writeStored(PIN_KEY, '0')
+            }
+          },
+        }) : null,
         h('div', { className: 'mdp-shell' },
           h('article', {
             ref: bodyRef,
@@ -951,23 +968,6 @@ window.__ModuleLoader__.load({
             streaming ? h('span', { className: 'mdp-streaming' }, '…') : null,
           ),
         ),
-        open ? h(OutlineDrawer, {
-          roots,
-          collapsed,
-          activeId,
-          pinned,
-          t,
-          onToggle: toggleSection,
-          onPick: pick,
-          onPin: togglePin,
-          onClose: () => {
-            setOpen(false)
-            if (pinned) {
-              setPinned(false)
-              writeStored(PIN_KEY, '0')
-            }
-          },
-        }) : null,
       )
     }
 
