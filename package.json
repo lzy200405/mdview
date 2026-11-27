@@ -1,6 +1,6 @@
 {
   "name": "@local/md-pro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "type": "module",
   "description": "An advanced Markdown reading preview for DeepSeek Harness: floating outline, 7 reading themes, KaTeX math, highlight.js code and working anchors.",
