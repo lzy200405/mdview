@@ -1,4 +1,4 @@
-/*! @local/md-pro v0.1.0 — browser half (built from client.src.js) */
+/*! @local/md-pro v1.1.0 — browser half (built from client.src.js) */
 /*! marked v12 | MIT | https://marked.js.org */
 /*! KaTeX 0.16.9 | MIT | https://katex.org */
 /*! highlight.js 11 | BSD-3-Clause | https://highlightjs.org */
@@ -3743,10 +3743,8 @@ window.__MDP_VENDOR_CSS__ = "@font-face{font-family:KaTeX_AMS;font-style:normal;
  *
  * Registers an external-priority document preview for `.md`/`.markdown`:
  * marked for Markdown, KaTeX 0.16.9 for math, highlight.js for code, a floating
- * side outline, per-document themes and an anchor-aware reading layout.
- *
- * The body owns its whole HTML string; the surrounding document preview only
- * supplies the text content and the shared scrollport.
+ * side outline (scroll-spy, collapsible, pinnable), reading themes, adjustable
+ * type size and font family.
  */
 window.__ModuleLoader__.load({
   id: '@local/md-pro',
@@ -3759,19 +3757,42 @@ window.__ModuleLoader__.load({
     const VIEW_ID = '@local/md-pro/markdown'
     const ANCHOR = 'mdp-h-'
     const THEME_KEY = 'mdp:theme'
+    const FONT_KEY = 'mdp:font'
+    const SIZE_KEY = 'mdp:size'
+    const PIN_KEY = 'mdp:toc-pinned'
+    const SIZE_MIN = 13
+    const SIZE_MAX = 22
+    const SIZE_DEFAULT = 16
 
     const marked = globalThis.marked
     const katex = globalThis.katex
     const hljs = globalThis.hljs
 
+    const FONTS = {
+      system: { stack: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif' },
+      serif: { stack: 'Georgia, "Times New Roman", "Songti SC", SimSun, "Noto Serif SC", serif' },
+      kai: { stack: '"Kaiti SC", KaiTi, STKaiti, "AR PL UKai CN", "Noto Serif SC", serif' },
+      hei: { stack: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", sans-serif' },
+      mono: { stack: 'ui-monospace, "Cascadia Code", Consolas, "Noto Sans Mono", monospace' },
+    }
+
+    const THEMES = ['auto', 'light', 'paper', 'green', 'blue', 'dark', 'contrast']
+
     const zh = {
       'viewer.label': 'Markdown 阅读器',
       'bar.toc': '目录',
       'bar.theme': '主题',
+      'bar.font': '字体',
       'bar.top': '回到顶部',
+      'size.smaller': '减小字号',
+      'size.larger': '放大字号',
       'toc.title': '目录',
       'toc.close': '关闭目录',
       'toc.empty': '本文档没有标题',
+      'toc.expand': '展开',
+      'toc.collapse': '收起',
+      'toc.pin': '常驻目录',
+      'toc.unpin': '取消常驻',
       'theme.label': '阅读主题',
       'theme.auto': '跟随系统',
       'theme.light': '明亮',
@@ -3780,6 +3801,12 @@ window.__ModuleLoader__.load({
       'theme.blue': '淡蓝',
       'theme.dark': '夜间',
       'theme.contrast': '高对比',
+      'font.label': '字体',
+      'font.system': '系统默认',
+      'font.serif': '宋体 / 衬线',
+      'font.kai': '楷体',
+      'font.hei': '黑体',
+      'font.mono': '等宽',
       'code.copy': '复制',
       'code.copied': '已复制',
       'body.loading': '加载中…',
@@ -3790,10 +3817,17 @@ window.__ModuleLoader__.load({
       'viewer.label': 'Markdown reader',
       'bar.toc': 'Outline',
       'bar.theme': 'Theme',
+      'bar.font': 'Font',
       'bar.top': 'Back to top',
+      'size.smaller': 'Smaller text',
+      'size.larger': 'Larger text',
       'toc.title': 'Outline',
       'toc.close': 'Close outline',
       'toc.empty': 'No headings in this document',
+      'toc.expand': 'Expand',
+      'toc.collapse': 'Collapse',
+      'toc.pin': 'Pin outline',
+      'toc.unpin': 'Unpin outline',
       'theme.label': 'Reading theme',
       'theme.auto': 'System',
       'theme.light': 'Light',
@@ -3802,14 +3836,17 @@ window.__ModuleLoader__.load({
       'theme.blue': 'Blue',
       'theme.dark': 'Dark',
       'theme.contrast': 'Contrast',
+      'font.label': 'Font',
+      'font.system': 'System',
+      'font.serif': 'Serif',
+      'font.kai': 'Kai',
+      'font.hei': 'Hei',
+      'font.mono': 'Monospace',
       'code.copy': 'Copy',
       'code.copied': 'Copied',
       'body.loading': 'Loading…',
       'body.streaming': 'Loading',
     }
-
-    /** Reading themes; `auto` follows the system and is the default. */
-    const THEMES = ['auto', 'light', 'paper', 'green', 'blue', 'dark', 'contrast']
 
     const STYLES = `
 .mdp-root {
@@ -3869,15 +3906,15 @@ window.__ModuleLoader__.load({
 
 .mdp-bar {
   position: sticky; top: 0; z-index: 20;
-  display: flex; gap: 8px; align-items: center;
-  padding: 10px clamp(16px, 5%, 32px);
-  background: color-mix(in srgb, var(--mdp-bg) 86%, transparent);
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  padding: 9px clamp(14px, 4%, 28px);
+  background: color-mix(in srgb, var(--mdp-bg) 88%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--mdp-line) 60%, transparent);
   backdrop-filter: blur(8px);
 }
 .mdp-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  height: 28px; padding: 0 11px;
+  height: 28px; padding: 0 10px;
   font: inherit; font-size: 12px; line-height: 1;
   color: inherit; cursor: pointer;
   border: 1px solid var(--mdp-line); border-radius: 14px;
@@ -3886,12 +3923,19 @@ window.__ModuleLoader__.load({
 .mdp-btn:hover { background: var(--mdp-soft); }
 .mdp-btn[aria-expanded="true"] { border-color: var(--mdp-accent); color: var(--mdp-accent); }
 .mdp-badge { font-size: 11px; opacity: .6; }
+.mdp-size { display: inline-flex; align-items: center; border: 1px solid var(--mdp-line); border-radius: 14px; overflow: hidden; }
+.mdp-size button {
+  width: 26px; height: 28px; border: 0; background: none; color: inherit;
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.mdp-size button:hover { background: var(--mdp-soft); }
+.mdp-size-value { min-width: 26px; text-align: center; font-size: 11px; opacity: .75; }
 .mdp-streaming { font-size: 12px; opacity: .55; margin-left: auto; }
 
 .mdp-anchor { position: relative; }
 .mdp-pop {
   position: absolute; top: 34px; left: 0; z-index: 60;
-  min-width: 168px; padding: 6px;
+  min-width: 172px; padding: 6px;
   border: 1px solid var(--mdp-line); border-radius: 12px;
   background: var(--mdp-bg); color: var(--mdp-fg);
   box-shadow: var(--mdp-shadow);
@@ -3907,44 +3951,58 @@ window.__ModuleLoader__.load({
 .mdp-swatch:hover { background: var(--mdp-soft); }
 .mdp-swatch[aria-checked="true"] { background: var(--mdp-soft); font-weight: 600; }
 .mdp-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); flex: none; }
+.mdp-font-sample { width: 18px; text-align: center; flex: none; font-size: 13px; }
 
 .mdp-layer { position: sticky; top: 0; height: 0; z-index: 50; }
 .mdp-scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, .16); }
 .mdp-drawer {
-  position: absolute; top: 52px; right: 10px;
-  width: min(278px, 84vw); max-height: min(72vh, 640px);
+  position: absolute; top: 50px; right: 10px;
+  width: min(292px, 86vw); max-height: min(74vh, 660px);
   display: flex; flex-direction: column;
-  padding: 10px; border: 1px solid var(--mdp-line); border-radius: 14px;
+  padding: 8px; border: 1px solid var(--mdp-line); border-radius: 14px;
   background: var(--mdp-bg); color: var(--mdp-fg);
   box-shadow: var(--mdp-shadow);
   animation: mdp-rise .16s ease-out;
 }
+.mdp-drawer-pinned { box-shadow: var(--mdp-shadow); }
 .mdp-drawer-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 2px 4px 8px; font-size: 12px; color: var(--mdp-muted);
+  display: flex; align-items: center; gap: 4px; justify-content: space-between;
+  padding: 2px 2px 8px; font-size: 12px; color: var(--mdp-muted);
 }
+.mdp-drawer-head .mdp-drawer-title { flex: 1; padding-left: 4px; }
 .mdp-drawer-head button {
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
-  width: 22px; height: 22px; border-radius: 6px;
+  height: 24px; min-width: 24px; padding: 0 6px; border-radius: 7px; font-size: 12px;
 }
 .mdp-drawer-head button:hover { background: var(--mdp-soft); }
+.mdp-drawer-head button[aria-pressed="true"] { color: var(--mdp-accent); background: var(--mdp-soft); }
 .mdp-toc { overflow: auto; padding: 2px 0 4px; }
 .mdp-toc-empty { font-size: 12px; opacity: .6; padding: 6px 8px; }
+.mdp-toc-row { display: flex; align-items: center; gap: 2px; border-radius: 7px; }
+.mdp-toc-row:hover { background: var(--mdp-soft); }
+.mdp-toc-row.mdp-toc-active { background: color-mix(in srgb, var(--mdp-accent) 13%, transparent); }
+.mdp-toc-row.mdp-toc-active .mdp-toc-item { color: var(--mdp-accent); font-weight: 650; }
+.mdp-caret {
+  width: 18px; height: 22px; flex: none; border: 0; background: none;
+  color: var(--mdp-muted); font-size: 10px; cursor: pointer; border-radius: 5px;
+}
+.mdp-caret:hover { background: var(--mdp-soft); }
+.mdp-caret-space { width: 18px; flex: none; }
 .mdp-toc-item {
-  display: block; width: 100%; text-align: left;
-  border: 0; border-radius: 7px; background: none; color: inherit;
-  font: inherit; font-size: 13px; line-height: 1.5; padding: 5px 8px;
+  flex: 1; min-width: 0; text-align: left;
+  border: 0; background: none; color: inherit;
+  font: inherit; font-size: 13px; line-height: 1.5; padding: 4px 6px 4px 0;
   cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mdp-toc-item:hover { background: var(--mdp-soft); color: var(--mdp-accent); }
 .mdp-toc-h1 { font-weight: 650; }
-.mdp-toc-h2 { padding-left: 20px; }
-.mdp-toc-h3 { padding-left: 38px; font-size: 12px; opacity: .88; }
+.mdp-toc-h2 { padding-left: 10px; }
+.mdp-toc-h3 { padding-left: 22px; font-size: 12px; opacity: .9; }
+.mdp-toc-children { margin-left: 12px; border-left: 1px dashed color-mix(in srgb, var(--mdp-line) 80%, transparent); }
 
 .mdp-body {
   max-width: 780px; margin: 0 auto;
   padding: 26px clamp(18px, 6%, 46px) 96px;
-  font-size: 15.5px; line-height: 1.85; letter-spacing: .01em;
+  line-height: 1.85; letter-spacing: .01em;
 }
 .mdp-body > :first-child { margin-top: 0; }
 .mdp-body h1, .mdp-body h2, .mdp-body h3, .mdp-body h4 {
@@ -4002,11 +4060,29 @@ window.__ModuleLoader__.load({
 .mdp-body a { color: var(--mdp-accent); text-decoration: none; }
 .mdp-body a:hover { text-decoration: underline; }
 .mdp-body .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
-.mdp-streaming-note { font-size: 12px; opacity: .55; }
 .mdp-fallback { font-size: 13px; opacity: .8; padding: 16px; white-space: pre-wrap; }
 
 @keyframes mdp-rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 `
+
+    // ------------------------------------------------------------- storage
+
+    function readStored(key, fallback) {
+      try {
+        const value = globalThis.localStorage && globalThis.localStorage.getItem(key)
+        return value === null || value === undefined ? fallback : value
+      } catch (error) {
+        return fallback
+      }
+    }
+
+    function writeStored(key, value) {
+      try {
+        if (globalThis.localStorage) globalThis.localStorage.setItem(key, value)
+      } catch (error) {
+        // Storage may be unavailable; the change still applies to this render.
+      }
+    }
 
     // ------------------------------------------------------------- math scan
 
@@ -4113,9 +4189,6 @@ window.__ModuleLoader__.load({
     /**
      * Markdown -> HTML with ids on headings, highlighted code, copy buttons and
      * a heading list for the outline.
-     * @param {string} source - raw document text.
-     * @param {(key: string) => string} t - locale reader.
-     * @returns {{html: string, toc: Array<{id: string, text: string, level: number}>}}
      */
     function renderDocument(source, t) {
       const { source: plain, store } = extractMath(source)
@@ -4188,6 +4261,33 @@ window.__ModuleLoader__.load({
       ))
     }
 
+    // ------------------------------------------------------------- outline
+
+    /** Flat heading list -> nested nodes, tolerating skipped levels. */
+    function buildTree(items) {
+      const roots = []
+      const stack = []
+      for (const item of items) {
+        const node = { id: item.id, text: item.text, level: item.level, children: [] }
+        while (stack.length > 0 && stack[stack.length - 1].level >= node.level) stack.pop()
+        if (stack.length > 0) stack[stack.length - 1].children.push(node)
+        else roots.push(node)
+        stack.push(node)
+      }
+      return roots
+    }
+
+    /** id -> parent id, used to auto-expand the active section. */
+    function parentMap(roots, map = new Map()) {
+      for (const node of roots) {
+        for (const child of node.children) {
+          map.set(child.id, node.id)
+          parentMap([child], map)
+        }
+      }
+      return map
+    }
+
     // ------------------------------------------------------------ components
 
     /** Render errors must not take the preview down: fall back to plain text. */
@@ -4211,29 +4311,81 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Floating outline drawer on the side of the reading column. */
-    function OutlineDrawer({ items, t, onPick, onClose }) {
-      return h('div', { className: 'mdp-layer' },
-        h('div', { className: 'mdp-scrim', onClick: onClose }),
-        h('aside', { className: 'mdp-drawer', role: 'dialog', 'aria-label': t('toc.title') },
-          h('div', { className: 'mdp-drawer-head' },
-            h('span', null, t('toc.title')),
-            h('button', { type: 'button', title: t('toc.close'), 'aria-label': t('toc.close'), onClick: onClose }, '×'),
-          ),
-          items.length === 0
-            ? h('div', { className: 'mdp-toc-empty' }, t('toc.empty'))
-            : h('nav', { className: 'mdp-toc' }, items.map(item => h('button', {
-              key: item.id,
+    function TocNode({ node, collapsed, activeId, t, onToggle, onPick }) {
+      const hasChildren = node.children.length > 0
+      const isCollapsed = collapsed.has(node.id)
+      return h('div', { className: 'mdp-toc-node' },
+        h('div', { className: `mdp-toc-row${activeId === node.id ? ' mdp-toc-active' : ''}` },
+          hasChildren
+            ? h('button', {
               type: 'button',
-              className: `mdp-toc-item mdp-toc-h${item.level}`,
-              title: item.text,
-              onClick: () => onPick(item.id),
-            }, item.text))),
+              className: 'mdp-caret',
+              title: isCollapsed ? t('toc.expand') : t('toc.collapse'),
+              'aria-expanded': isCollapsed ? 'false' : 'true',
+              onClick: () => onToggle(node.id),
+            }, isCollapsed ? '▸' : '▾')
+            : h('span', { className: 'mdp-caret-space' }),
+          h('button', {
+            type: 'button',
+            className: `mdp-toc-item mdp-toc-h${node.level}`,
+            title: node.text,
+            'data-active': activeId === node.id ? '1' : '0',
+            onClick: () => onPick(node.id),
+          }, node.text),
         ),
+        hasChildren && !isCollapsed
+          ? h('div', { className: 'mdp-toc-children' }, node.children.map(child => h(TocNode, {
+            key: child.id,
+            node: child,
+            collapsed,
+            activeId,
+            t,
+            onToggle,
+            onPick,
+          })))
+          : null,
       )
     }
 
-    /** Theme swatches, opened from the toolbar and persisted per browser. */
+    /** Floating outline: scroll-spy highlight, collapsible sections, optional pin. */
+    function OutlineDrawer({ roots, collapsed, activeId, pinned, t, onToggle, onPick, onClose, onPin }) {
+      return h('div', { className: 'mdp-layer' },
+        pinned ? null : h('div', { className: 'mdp-scrim', onClick: onClose }),
+        h('aside', {
+          className: 'mdp-drawer',
+          role: 'dialog',
+          'aria-label': t('toc.title'),
+          'data-pinned': pinned ? '1' : '0',
+        },
+        h('div', { className: 'mdp-drawer-head' },
+          h('span', { className: 'mdp-drawer-title' }, t('toc.title')),
+          h('button', {
+            type: 'button',
+            title: pinned ? t('toc.unpin') : t('toc.pin'),
+            'aria-pressed': pinned ? 'true' : 'false',
+            onClick: onPin,
+          }, '常驻'),
+          h('button', {
+            type: 'button',
+            title: t('toc.close'),
+            'aria-label': t('toc.close'),
+            onClick: onClose,
+          }, '×'),
+        ),
+        roots.length === 0
+          ? h('div', { className: 'mdp-toc-empty' }, t('toc.empty'))
+          : h('nav', { className: 'mdp-toc' }, roots.map(node => h(TocNode, {
+            key: node.id,
+            node,
+            collapsed,
+            activeId,
+            t,
+            onToggle,
+            onPick,
+          }))),
+      ))
+    }
+
     function ThemeMenu({ theme, t, onPick }) {
       const dots = {
         auto: 'linear-gradient(135deg,#ffffff 50%,#17191d 50%)',
@@ -4259,25 +4411,60 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function FontMenu({ font, t, onPick }) {
+      return h('div', { className: 'mdp-pop', role: 'menu', 'aria-label': t('font.label') },
+        h('div', { className: 'mdp-pop-title' }, t('font.label')),
+        Object.keys(FONTS).map(name => h('button', {
+          key: name,
+          type: 'button',
+          role: 'menuitemradio',
+          'aria-checked': font === name ? 'true' : 'false',
+          className: 'mdp-swatch',
+          style: { fontFamily: FONTS[name].stack },
+          onClick: () => onPick(name),
+        },
+        h('span', { className: 'mdp-font-sample' }, '字'),
+        t(`font.${name}`))),
+      )
+    }
+
     function Body(props) {
       const { content, scrollportRef } = props
       const text = content && content.kind === 'text' ? content.text : ''
       const streaming = !(content && content.eof)
+      const t = props.t || (key => key)
+
       const [open, setOpen] = useState(false)
       const [themeOpen, setThemeOpen] = useState(false)
+      const [fontOpen, setFontOpen] = useState(false)
       const [theme, setTheme] = useState(() => {
-        try {
-          const saved = globalThis.localStorage && globalThis.localStorage.getItem(THEME_KEY)
-          return saved && THEMES.includes(saved) ? saved : 'auto'
-        } catch (error) {
-          return 'auto'
-        }
+        const saved = readStored(THEME_KEY, 'auto')
+        return THEMES.includes(saved) ? saved : 'auto'
       })
+      const [font, setFont] = useState(() => {
+        const saved = readStored(FONT_KEY, 'system')
+        return FONTS[saved] ? saved : 'system'
+      })
+      const [fontSize, setFontSize] = useState(() => {
+        const saved = Number(readStored(SIZE_KEY, String(SIZE_DEFAULT)))
+        return Number.isFinite(saved) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, saved)) : SIZE_DEFAULT
+      })
+      const [pinned, setPinned] = useState(() => readStored(PIN_KEY, '0') === '1')
+      const [collapsed, setCollapsed] = useState(() => new Set())
+      const [activeId, setActiveId] = useState('')
+
       const bodyRef = useRef(null)
-      const t = props.t || (key => key)
+      const tRef = useRef(t)
+      tRef.current = t
 
       const rendered = useMemo(() => renderDocument(text, t), [text])
       const toc = rendered.toc
+      const roots = useMemo(() => buildTree(toc), [toc])
+      const parents = useMemo(() => parentMap(roots), [roots])
+
+      useEffect(() => {
+        if (pinned) setOpen(true)
+      }, [pinned])
 
       useEffect(() => {
         if (typeof scrollportRef === 'function') scrollportRef(bodyRef.current)
@@ -4289,20 +4476,77 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!open) return undefined
         const onKey = (event) => {
-          if (event && event.key === 'Escape') setOpen(false)
+          if (event && event.key === 'Escape' && !pinned) setOpen(false)
         }
         document.addEventListener('keydown', onKey)
         return () => document.removeEventListener('keydown', onKey)
-      }, [open])
+      }, [open, pinned])
 
-      const applyTheme = useCallback((name) => {
-        setTheme(name)
-        setThemeOpen(false)
-        try {
-          if (globalThis.localStorage) globalThis.localStorage.setItem(THEME_KEY, name)
-        } catch (error) {
-          // Storage may be unavailable; the theme still applies to this render.
+      // Scroll-spy: highlight the heading the reader is currently inside.
+      useEffect(() => {
+        if (!text) return undefined
+        let raf = 0
+        const findScroller = (node) => {
+          let element = node && node.parentElement
+          while (element && element !== document.body) {
+            const style = globalThis.getComputedStyle ? globalThis.getComputedStyle(element) : null
+            if (style && (style.overflowY === 'auto' || style.overflowY === 'scroll')
+              && element.scrollHeight > element.clientHeight + 8) return element
+            element = element.parentElement
+          }
+          return null
         }
+        const root = bodyRef.current
+        const scroller = findScroller(root)
+        const target = scroller || document.scrollingElement || document.documentElement
+        const compute = () => {
+          raf = 0
+          const host = bodyRef.current
+          if (!host) return
+          const base = scroller ? scroller.getBoundingClientRect().top : 0
+          let current = ''
+          for (const heading of host.querySelectorAll('h1, h2, h3')) {
+            if (heading.getBoundingClientRect().top - base <= 76) current = heading.id
+            else break
+          }
+          setActiveId(previous => (previous === current ? previous : current))
+        }
+        const onScroll = () => {
+          if (raf === 0) raf = globalThis.requestAnimationFrame ? globalThis.requestAnimationFrame(compute) : setTimeout(compute, 16)
+        }
+        compute()
+        target.addEventListener('scroll', onScroll, { passive: true })
+        return () => {
+          target.removeEventListener('scroll', onScroll)
+          if (raf) {
+            if (globalThis.cancelAnimationFrame) globalThis.cancelAnimationFrame(raf)
+            else clearTimeout(raf)
+          }
+        }
+      }, [text, rendered])
+
+      // Expanding a collapsed ancestor keeps the highlight visible.
+      useEffect(() => {
+        if (!activeId) return
+        setCollapsed((previous) => {
+          let changed = false
+          const next = new Set(previous)
+          let cursor = parents.get(activeId)
+          while (cursor) {
+            if (next.delete(cursor)) changed = true
+            cursor = parents.get(cursor)
+          }
+          return changed ? next : previous
+        })
+      }, [activeId, parents])
+
+      const toggleSection = useCallback((id) => {
+        setCollapsed((previous) => {
+          const next = new Set(previous)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return next
+        })
       }, [])
 
       const pick = useCallback((id) => {
@@ -4311,8 +4555,36 @@ window.__ModuleLoader__.load({
         const target = root.querySelector(`#${cssEscape(id)}`)
         if (target && typeof target.scrollIntoView === 'function') {
           target.scrollIntoView({ block: 'start', behavior: 'smooth' })
-          setOpen(false)
+          if (!pinned) setOpen(false)
         }
+      }, [pinned])
+
+      const applyTheme = useCallback((name) => {
+        setTheme(name)
+        setThemeOpen(false)
+        writeStored(THEME_KEY, name)
+      }, [])
+
+      const applyFont = useCallback((name) => {
+        setFont(name)
+        setFontOpen(false)
+        writeStored(FONT_KEY, name)
+      }, [])
+
+      const changeSize = useCallback((delta) => {
+        setFontSize((previous) => {
+          const next = Math.min(SIZE_MAX, Math.max(SIZE_MIN, previous + delta))
+          writeStored(SIZE_KEY, String(next))
+          return next
+        })
+      }, [])
+
+      const togglePin = useCallback(() => {
+        setPinned((previous) => {
+          const next = !previous
+          writeStored(PIN_KEY, next ? '1' : '0')
+          return next
+        })
       }, [])
 
       const onClick = useCallback((event) => {
@@ -4359,29 +4631,56 @@ window.__ModuleLoader__.load({
             'aria-expanded': open ? 'true' : 'false',
             onClick: () => setOpen(value => !value),
           }, t('bar.toc'), h('span', { className: 'mdp-badge' }, String(toc.length))),
+          h('div', { className: 'mdp-size' },
+            h('button', { type: 'button', title: t('size.smaller'), onClick: () => changeSize(-1) }, 'A−'),
+            h('span', { className: 'mdp-size-value' }, String(fontSize)),
+            h('button', { type: 'button', title: t('size.larger'), onClick: () => changeSize(1) }, 'A+'),
+          ),
+          h('div', { className: 'mdp-anchor' },
+            h('button', {
+              type: 'button',
+              className: 'mdp-btn',
+              'aria-expanded': fontOpen ? 'true' : 'false',
+              onClick: () => { setFontOpen(value => !value); setThemeOpen(false) },
+            }, t('bar.font')),
+            fontOpen ? h(FontMenu, { font, t, onPick: applyFont }) : null,
+          ),
           h('div', { className: 'mdp-anchor' },
             h('button', {
               type: 'button',
               className: 'mdp-btn',
               'aria-expanded': themeOpen ? 'true' : 'false',
-              onClick: () => setThemeOpen(value => !value),
+              onClick: () => { setThemeOpen(value => !value); setFontOpen(false) },
             }, t('bar.theme')),
             themeOpen ? h(ThemeMenu, { theme, t, onPick: applyTheme }) : null,
           ),
           h('button', {
             type: 'button',
             className: 'mdp-btn',
+            title: t('bar.top'),
+            'aria-label': t('bar.top'),
             onClick: () => {
               const root = bodyRef.current
               if (root && typeof root.scrollIntoView === 'function') root.scrollIntoView({ block: 'start', behavior: 'smooth' })
             },
-          }, t('bar.top')),
+          }, '↑'),
           streaming ? h('span', { className: 'mdp-streaming' }, t('body.streaming')) : null,
         ),
-        open ? h(OutlineDrawer, { items: toc, t, onPick: pick, onClose: () => setOpen(false) }) : null,
+        open ? h(OutlineDrawer, {
+          roots,
+          collapsed,
+          activeId,
+          pinned,
+          t,
+          onToggle: toggleSection,
+          onPick: pick,
+          onPin: togglePin,
+          onClose: () => { if (pinned) togglePin(); else setOpen(false) },
+        }) : null,
         h('article', {
           ref: bodyRef,
           className: 'mdp-body',
+          style: { fontSize: `${fontSize}px`, fontFamily: FONTS[font].stack },
           onClick,
           dangerouslySetInnerHTML: { __html: rendered.html },
         }),
@@ -4436,6 +4735,8 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         registerUi(ctx)
       },
+      // Pure helpers exposed for the headless tests (no runtime use).
+      __test__: { extractMath, renderDocument, buildTree, parentMap, slugOf },
     }
   },
 })
