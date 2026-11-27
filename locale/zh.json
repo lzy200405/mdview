@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Markdown 阅读器",
+    "description": "用 mdview 风格的渲染器阅读 Markdown：目录大纲、锚点跳转、KaTeX 公式、代码高亮与一键复制。",
+    "detail": "docs/DETAIL.md"
+  }
+}

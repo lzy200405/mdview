@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Markdown reader",
+    "description": "Read Markdown with an mdview-style renderer: outline, working anchors, KaTeX math, highlighted code and one-click copy.",
+    "detail": "docs/DETAIL.md"
+  }
+}

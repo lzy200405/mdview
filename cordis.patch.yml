@@ -1,0 +1,4 @@
+- insert:
+    - id: md-pro
+      name: '@local/md-pro'
+      config: {}
